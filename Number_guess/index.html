@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Guesser</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #20210f;
+    --panel: #070705;
+    --border: #fdf100;
+    --accent: #fbf100;
+    --accent2: #f00404;
+    --warn: #00fffb;
+    --green: #45e600;
+    --text: #aea9f4;
+    --muted: #90f7b1;
+    --font-display: 'Orbitron', monospace;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .container { width: 100%; max-width: 520px; }
+
+  .header { text-align: center; margin-bottom: 2rem; }
+
+  .title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,229,255,0.4);
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.25em;
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.75rem;
+  }
+
+  /* Range bar */
+  .range-section { margin-bottom: 1.5rem; }
+  .range-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .range-label span { color: var(--accent); }
+  .range-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+  }
+  .range-active {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: left 0.4s ease, width 0.4s ease;
+    box-shadow: 0 0 8px rgba(0,229,255,0.5);
+    left: 0%;
+    width: 100%;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-box .label {
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .stat-box .value {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Input */
+  .input-section { display: flex; gap: 10px; margin-bottom: 1.25rem; }
+  .num-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 12px;
+    border-radius: 2px;
+    outline: none;
+    -moz-appearance: textfield;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .num-input::-webkit-outer-spin-button,
+  .num-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .num-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 16px rgba(0,229,255,0.15);
+  }
+  .num-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .guess-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 12px 20px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .guess-btn:hover:not(:disabled) {
+    background: #33eaff;
+    box-shadow: 0 0 16px rgba(0,229,255,0.4);
+  }
+  .guess-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Feedback */
+  .feedback {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-align: center;
+    border-radius: 2px;
+    padding: 10px 14px;
+    margin-bottom: 1.25rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: color 0.3s, border-color 0.3s;
+  }
+  .feedback.low  { color: var(--warn);    border-color: var(--warn); }
+  .feedback.high { color: var(--accent2); border-color: var(--accent2); }
+  .feedback.won  { color: var(--green);   border-color: var(--green); box-shadow: 0 0 20px rgba(0,230,118,0.15); }
+  .feedback.error { color: var(--accent2); border-color: var(--accent2); }
+
+  /* History */
+  .history-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .history-log { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
+  .history-pill {
+    font-size: 0.75rem;
+    font-family: var(--font-display);
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-weight: 700;
+    animation: popIn 0.2s ease;
+  }
+  .history-pill.low  { background: rgba(255,171,0,0.12);  color: var(--warn);    border: 1px solid rgba(255,171,0,0.3); }
+  .history-pill.high { background: rgba(255,64,129,0.12); color: var(--accent2); border: 1px solid rgba(255,64,129,0.3); }
+  .history-pill.won  { background: rgba(0,230,118,0.12);  color: var(--green);   border: 1px solid rgba(0,230,118,0.3); }
+
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  /* Reset */
+  .reset-row { text-align: center; margin-top: 1.5rem; }
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Win banner */
+  .win-banner { display: none; text-align: center; padding: 1rem 0 0.5rem; }
+  .win-banner.show { display: block; animation: fadeIn 0.4s ease; }
+  .win-banner .big {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px rgba(0,230,118,0.5);
+    letter-spacing: 0.15em;
+  }
+  .win-banner .small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.2em; margin-top: 6px; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title">NUMBER GUESSER</div>
+    <div class="subtitle">1 &mdash; 100 &nbsp;|&nbsp; How fast can you crack it?</div>
+  </div>
+
+  <div class="panel">
+
+    <div class="range-section">
+      <div class="range-label">
+        <span id="loVal">1</span>
+        <span style="color:var(--muted);font-size:0.65rem;letter-spacing:0.2em;">SEARCH RANGE</span>
+        <span id="hiVal">100</span>
+      </div>
+      <div class="range-track">
+        <div class="range-active" id="rangeActive"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <span class="label">Attempts</span>
+        <span class="value" id="statAttempts">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">Best Score</span>
+        <span class="value" id="statBest">--</span>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <input type="number" class="num-input" id="guessInput" min="1" max="100" placeholder="?" />
+      <button class="guess-btn" id="guessBtn" onclick="submitGuess()">GUESS</button>
+    </div>
+
+    <div class="feedback" id="feedback">Enter a number between 1 and 100 to begin.</div>
+
+    <div class="win-banner" id="winBanner">
+      <div class="big">CRACKED IT!</div>
+      <div class="small" id="winSub"></div>
+    </div>
+
+    <div class="history-label">Guess history</div>
+    <div class="history-log" id="historyLog"></div>
+
+    <div class="reset-row">
+      <button class="reset-btn" onclick="resetGame()">&#8250; New Game</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // -------------------------------------------------------
+  // This file is the visual layer only.
+  // It talks to server.py using fetch() requests.
+  // server.py then talks to Numb_guess.py for the logic.
+  // -------------------------------------------------------
+
+  let bestScore = null;
+  let lo = 1, hi = 100;
+
+  // Get references to HTML elements
+  const guessInput   = document.getElementById('guessInput');
+  const guessBtn     = document.getElementById('guessBtn');
+  const feedback     = document.getElementById('feedback');
+  const historyLog   = document.getElementById('historyLog');
+  const winBanner    = document.getElementById('winBanner');
+  const statAttempts = document.getElementById('statAttempts');
+  const statBest     = document.getElementById('statBest');
+  const loVal        = document.getElementById('loVal');
+  const hiVal        = document.getElementById('hiVal');
+  const rangeActive  = document.getElementById('rangeActive');
+
+  // Allow pressing Enter key to submit a guess
+  guessInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') submitGuess();
+  });
+
+  // Update the range bar visually
+  function updateRange(newLo, newHi) {
+    lo = newLo; hi = newHi;
+    loVal.textContent = lo;
+    hiVal.textContent = hi;
+    const left  = ((lo - 1) / 100) * 100;
+    const width = ((hi - lo + 1) / 100) * 100;
+    rangeActive.style.left  = left + '%';
+    rangeActive.style.width = width + '%';
+  }
+
+  // Add a guess pill to the history row
+  function addPill(guess, status) {
+    const pill = document.createElement('span');
+    pill.className = 'history-pill ' + status;
+    pill.textContent = guess;
+    historyLog.appendChild(pill);
+  }
+
+  // Main function — runs when player clicks GUESS
+  async function submitGuess() {
+    const raw = guessInput.value.trim();
+    if (!raw) return;
+
+    const n = parseInt(raw);
+    if (isNaN(n) || n < 1 || n > 100) {
+      feedback.textContent = 'Please enter a number between 1 and 100.';
+      feedback.className = 'feedback error';
+      return;
+    }
+
+    // Disable button while waiting for server response
+    guessBtn.disabled  = true;
+    guessInput.disabled = true;
+
+    try {
+      // Send the guess to server.py
+      const response = await fetch('/guess?n=' + n);
+      const data = await response.json();
+
+      // Update attempt counter
+      if (data.attempts) {
+        statAttempts.textContent = data.attempts;
+      }
+
+      if (data.status === 'low') {
+        feedback.textContent = data.message;
+        feedback.className   = 'feedback low';
+        if (data.lo && data.hi) updateRange(data.lo, data.hi);
+        addPill(n, 'low');
+        guessInput.disabled = false;
+        guessBtn.disabled   = false;
+        guessInput.value    = '';
+        guessInput.focus();
+
+      } else if (data.status === 'high') {
+        feedback.textContent = data.message;
+        feedback.className   = 'feedback high';
+        if (data.lo && data.hi) updateRange(data.lo, data.hi);
+        addPill(n, 'high');
+        guessInput.disabled = false;
+        guessBtn.disabled   = false;
+        guessInput.value    = '';
+        guessInput.focus();
+
+      } else if (data.status === 'won') {
+        feedback.textContent = data.message;
+        feedback.className   = 'feedback won';
+        addPill(n, 'won');
+
+        // Update best score
+        if (bestScore === null || data.attempts < bestScore) {
+          bestScore = data.attempts;
+          statBest.textContent = bestScore;
+        }
+
+        // Show win banner
+        winBanner.classList.add('show');
+        document.getElementById('winSub').textContent =
+          data.attempts + ' attempt(s) — press New Game to play again';
+
+      } else if (data.status === 'error') {
+        feedback.textContent = data.message;
+        feedback.className   = 'feedback error';
+        guessInput.disabled  = false;
+        guessBtn.disabled    = false;
+        guessInput.value     = '';
+        guessInput.focus();
+
+      } else {
+        // Handles "already_won" or anything unexpected
+        guessInput.disabled = false;
+        guessBtn.disabled   = false;
+      }
+
+    } catch (err) {
+      // This shows if server.py is not running
+      feedback.textContent = 'Cannot connect to server. Is server.py running?';
+      feedback.className   = 'feedback error';
+      guessInput.disabled  = false;
+      guessBtn.disabled    = false;
+    }
+  }
+
+  // Reset — calls /reset on server.py which resets Numb_guess.py
+  async function resetGame() {
+    await fetch('/reset');
+    statAttempts.textContent = '0';
+    loVal.textContent        = '1';
+    hiVal.textContent        = '100';
+    rangeActive.style.left   = '0%';
+    rangeActive.style.width  = '100%';
+    historyLog.innerHTML     = '';
+    feedback.textContent     = 'Enter a number between 1 and 100 to begin.';
+    feedback.className       = 'feedback';
+    winBanner.classList.remove('show');
+    guessInput.disabled      = false;
+    guessBtn.disabled        = false;
+    guessInput.value         = '';
+    guessInput.focus();
+  }
+</script>
+
+</body>
+</html>
